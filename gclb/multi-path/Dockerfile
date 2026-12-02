@@ -5,4 +5,6 @@ ADD app.py \
 
 RUN pip install -r requirements.txt
 
+USER nobody
+
 CMD ["python", "./app.py"]

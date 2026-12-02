@@ -10,4 +10,6 @@ COPY server.py /actor/server.py
 
 EXPOSE 8080
 
+USER nobody
+
 CMD ["python3", "/actor/server.py"]

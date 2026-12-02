@@ -10,4 +10,6 @@ RUN pip install -r requirements.txt
 
 EXPOSE 5000
 
+USER nobody
+
 CMD [ "python","application.py"]
