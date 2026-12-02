@@ -2,7 +2,8 @@ FROM python:3.11-slim
 
 WORKDIR /actor
 
-RUN pip install --no-cache-dir google-adk uvicorn fastapi
+COPY requirements.txt /actor/requirements.txt
+RUN pip install --no-cache-dir -r /actor/requirements.txt
 
 COPY app/ /actor/app/
 COPY server.py /actor/server.py

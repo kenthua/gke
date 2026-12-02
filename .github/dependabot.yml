@@ -2,37 +2,14 @@ version: 2
 updates:
   # Python Components
   - package-ecosystem: "pip"
-    directory: "/gclb/multi-path"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: "pip"
-    directory: "/workload/identity-platform/src/backend"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: "pip"
-    directory: "/workload/identity-platform/src/frontend"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: "pip"
-    directory: "/workload/istio-multi/mainservice"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: "pip"
-    directory: "/workload/istio-multi/service1"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: "pip"
-    directory: "/workload/mysql-python-cloud-sql-proxy"
+    directories:
+      - "/gclb/multi-path"
+      - "/workload/agent-substrate/examples/adk_actor_template"
+      - "/workload/identity-platform/src/backend"
+      - "/workload/identity-platform/src/frontend"
+      - "/workload/istio-multi/mainservice"
+      - "/workload/istio-multi/service1"
+      - "/workload/mysql-python-cloud-sql-proxy"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
@@ -40,6 +17,34 @@ updates:
   # Node.js Components
   - package-ecosystem: "npm"
     directory: "/workload/nodejs-trace"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # Docker Base Images
+  - package-ecosystem: "docker"
+    directories:
+      - "/gclb/multi-path"
+      - "/workload/agent-substrate/examples/adk_actor_template"
+      - "/workload/identity-platform/src/backend"
+      - "/workload/identity-platform/src/frontend"
+      - "/workload/init-vault-client"
+      - "/workload/istio-multi/mainservice"
+      - "/workload/istio-multi/service1"
+      - "/workload/mysql-python-cloud-sql-proxy"
+      - "/workload/nodejs-trace"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # Terraform Modules & Providers
+  - package-ecosystem: "terraform"
+    directories:
+      - "/terraform/simple"
+      - "/terraform/terraform-google-modules/gke"
+      - "/terraform/terraform-google-modules/iam"
+      - "/terraform/terraform-google-modules/vpc"
+      - "/workload/nodejs-trace/tf"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
