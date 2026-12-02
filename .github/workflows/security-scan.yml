@@ -35,7 +35,12 @@ jobs:
       - name: Install Python test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest "flask>=3.1.0" "flask-cors>=6.0.0" "gunicorn>=23.0.0" "google-auth>=2.27.0" "requests>=2.32.3" "google-cloud-logging>=3.10.0"
+          pip install pytest \
+            -r gclb/multi-path/requirements.txt \
+            -r workload/identity-platform/src/backend/requirements.txt \
+            -r workload/identity-platform/src/frontend/requirements.txt \
+            -r workload/istio-multi/mainservice/requirements.txt \
+            -r workload/istio-multi/service1/requirements.txt
 
       - name: Test gclb/multi-path
         run: |
@@ -99,18 +104,19 @@ jobs:
                      -r workload/identity-platform/src/backend/requirements.txt \
                      -r workload/identity-platform/src/frontend/requirements.txt \
                      -r workload/istio-multi/mainservice/requirements.txt \
-                     -r workload/istio-multi/service1/requirements.txt
+                     -r workload/istio-multi/service1/requirements.txt \
+                     -r workload/mysql-python-cloud-sql-proxy/requirements.txt
 
       - name: Run npm audit
         run: |
           cd workload/nodejs-trace
           npm audit
 
-      - name: Run Trivy vulnerability scanner (table report)
+      - name: Run Trivy scanner (table report)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'fs'
-          scanners: 'vuln'
+          scanners: 'vuln,misconfig,secret'
           severity: 'CRITICAL,HIGH'
           format: 'table'
           exit-code: '1'
@@ -120,7 +126,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'fs'
-          scanners: 'vuln'
+          scanners: 'vuln,misconfig,secret'
           severity: 'CRITICAL,HIGH,MEDIUM'
           format: 'sarif'
           output: 'trivy-results.sarif'
