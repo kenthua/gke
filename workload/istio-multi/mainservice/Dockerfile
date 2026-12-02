@@ -1,4 +1,4 @@
-FROM python:3.11-slim AS build-env
+FROM python:3.15-slim AS build-env
 ADD . /app
 WORKDIR /app
 RUN pip install -r requirements.txt
