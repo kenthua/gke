@@ -1,4 +1,4 @@
-apiVersion: extensions/v1beta1
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: my-nginx-ingress
@@ -10,6 +10,8 @@ spec:
 #    - hosts:
 #        - my-nginx.gcp.techknowledgeshare.net
     - secretName: gcp-tls
-  backend:
-    serviceName: my-nginx
-    servicePort: my-https-port
+  defaultBackend:
+    service:
+      name: my-nginx
+      port:
+        name: my-https-port

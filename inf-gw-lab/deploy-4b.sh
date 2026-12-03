@@ -1,6 +1,7 @@
 #!/bin/bash
+set -euo pipefail
 
-DEPLOY_TYPE=$(echo "$1" | tr '[:upper:]' '[:lower:]')
+DEPLOY_TYPE=$(echo "${1:-}" | tr '[:upper:]' '[:lower:]')
 
 if [ "$DEPLOY_TYPE" != "tpu" ] && [ "$DEPLOY_TYPE" != "gpu" ]; then
   DEPLOY_TYPE="gpu"

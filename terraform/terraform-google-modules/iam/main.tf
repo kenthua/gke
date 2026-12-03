@@ -19,7 +19,7 @@ data "google_project" "service_project" {
 }
 
 module "iam_binding" {
-  source = "github.com/terraform-google-modules/terraform-google-iam?ref=v8.3.0"
+  source = "github.com/terraform-google-modules/terraform-google-iam?ref=v1.0.0"
 
   projects = ["${local.host_project_id}"]
 
@@ -31,7 +31,7 @@ module "iam_binding" {
 }
 
 module "subnet_iam_binding" {
-  source = "github.com/terraform-google-modules/terraform-google-iam?ref=v8.3.0"
+  source = "github.com/terraform-google-modules/terraform-google-iam?ref=v1.0.0"
 
   subnets = ["${local.subnet_full}"]
 

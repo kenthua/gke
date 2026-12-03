@@ -43,13 +43,15 @@ spec:
   selector:
     app: echo
 ---
-apiVersion: extensions/v1beta1
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: my-echo-ingress
   labels:
     app: echo
 spec:
-  backend:
-    serviceName: my-echo
-    servicePort: 80
+  defaultBackend:
+    service:
+      name: my-echo
+      port:
+        number: 80

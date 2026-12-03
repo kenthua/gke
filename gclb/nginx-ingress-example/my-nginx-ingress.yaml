@@ -1,4 +1,4 @@
-apiVersion: extensions/v1beta1
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: my-nginx-ingress
@@ -11,6 +11,9 @@ spec:
   - http:
       paths:
       - path: /my-nginx
+        pathType: Prefix
         backend:
-          serviceName: my-nginx
-          servicePort: 443
+          service:
+            name: my-nginx
+            port:
+              number: 443

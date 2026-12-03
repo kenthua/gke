@@ -1,10 +1,13 @@
 ---
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: app-custom-client
 spec:
   replicas: 1
+  selector:
+    matchLabels:
+      app: app-custom-client
   template:
     metadata:
       labels:

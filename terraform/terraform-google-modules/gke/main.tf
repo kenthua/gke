@@ -9,7 +9,7 @@ locals {
 }
 
 module "gke" {
-  source                     = "github.com/terraform-google-modules/terraform-google-kubernetes-engine?ref=v47.0.0"
+  source                     = "github.com/terraform-google-modules/terraform-google-kubernetes-engine?ref=v0.3.0"
   project_id                 = "${local.service_project_id}"
   name                       = "tf-cluster"
   region                     = "${local.region}"

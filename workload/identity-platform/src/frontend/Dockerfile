@@ -16,9 +16,10 @@
 
 FROM python:3.15-alpine
 ENV PORT=8080
-COPY requirements.txt .
-RUN pip install -r requirements.txt
 WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-USER nobody
+RUN adduser -D appuser && chown -R appuser:appuser /app
+USER appuser
 CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 app:app

@@ -1,11 +1,11 @@
-FROM python:3.15-slim AS build-env
-ADD . /app
+FROM python:3.11-slim AS build-env
 WORKDIR /app
-RUN pip install -r requirements.txt
+COPY . /app
+RUN pip install --no-cache-dir -r requirements.txt
 
-FROM gcr.io/distroless/python3
+FROM gcr.io/distroless/python3:nonroot
 COPY --from=build-env /app /app
-COPY --from=build-env /usr/local/lib/python3.11/site-packages /home/.local/lib/python3.11/site-packages
+COPY --from=build-env /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+ENV PYTHONPATH=/usr/local/lib/python3.11/site-packages
 WORKDIR /app
-USER nonroot
 CMD ["main.py"]

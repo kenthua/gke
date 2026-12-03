@@ -1,4 +1,5 @@
 #!/bin/sh
+set -eu
 ./vault status
 ./vault token lookup
 ./vault kv get secret/my-secret

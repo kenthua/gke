@@ -12,12 +12,15 @@ spec:
     app: service1
   type: NodePort
 ---
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: service1
 spec:
   replicas: 1
+  selector:
+    matchLabels:
+      app: service1
   template:
     metadata:
       labels:

@@ -1,6 +1,0 @@
-# Ignore intentional sample/test TLS private keys used in gclb/nginx examples
-secrets:
-  - id: private-key
-    paths:
-      - gclb/nginx/ssl/gcp-tls.key
-      - gclb/nginx/ssl/nginx.key

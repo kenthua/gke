@@ -1,0 +1,386 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  discover:
+    name: Discover Changed Targets
+    runs-on: ubuntu-latest
+    outputs:
+      python_dirs: ${{ steps.find.outputs.python_dirs }}
+      node_dirs: ${{ steps.find.outputs.node_dirs }}
+      docker_dirs: ${{ steps.find.outputs.docker_dirs }}
+      terraform_dirs: ${{ steps.find.outputs.terraform_dirs }}
+      run_k8s: ${{ steps.find.outputs.run_k8s }}
+      run_shell: ${{ steps.find.outputs.run_shell }}
+      run_python_lint: ${{ steps.find.outputs.run_python_lint }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Discover test suites and changed scope
+        id: find
+        run: |
+          all_python=$(find . \( -name 'test_*.py' -o -name '*_test.py' \) -not -path '*/node_modules/*' -printf '%P\n' | xargs -r -n1 dirname | sort -u)
+          all_node=$(find . -name 'package.json' -not -path '*/node_modules/*' -printf '%P\n' | xargs -r -n1 dirname | sort -u)
+          all_docker=$(find . -name 'Dockerfile' -not -path '*/node_modules/*' -printf '%P\n' | xargs -r -n1 dirname | sort -u)
+          all_tf_raw=$(find . -name '*.tf' -not -path '*/.terraform/*' -printf '%P\n' | xargs -r -n1 dirname | sort -u)
+          all_tf_active=""
+          while IFS= read -r d; do
+            [ -z "$d" ] && continue
+            if grep -rq 'required_version' "$d"; then
+              all_tf_active+="${d}"$'\n'
+            fi
+          done <<< "$all_tf_raw"
+
+          run_all=false
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            run_all=true
+          else
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" || true)
+            elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+              run_all=true
+            else
+              changed=$(git diff --name-only "${{ github.event.before }}...${{ github.sha }}" || true)
+            fi
+
+            if [ -z "${changed:-}" ] || echo "$changed" | grep -qE '^\.github/workflows/(ci|security-scan)\.yml$'; then
+              run_all=true
+            fi
+          fi
+
+          if [ "$run_all" = "true" ]; then
+            python_dirs=$(printf '%s\n' "$all_python" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            node_dirs=$(printf '%s\n' "$all_node" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            docker_dirs=$(printf '%s\n' "$all_docker" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            terraform_dirs=$(printf '%s\n' "$all_tf_active" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            run_k8s=true
+            run_shell=true
+            run_python_lint=true
+          else
+            matched_python=""
+            while IFS= read -r d; do
+              [ -z "$d" ] && continue
+              if echo "$changed" | grep -q "^${d}/"; then
+                matched_python+="${d}"$'\n'
+              fi
+            done <<< "$all_python"
+
+            matched_node=""
+            while IFS= read -r d; do
+              [ -z "$d" ] && continue
+              if echo "$changed" | grep -q "^${d}/"; then
+                matched_node+="${d}"$'\n'
+              fi
+            done <<< "$all_node"
+
+            matched_docker=""
+            while IFS= read -r d; do
+              [ -z "$d" ] && continue
+              if echo "$changed" | grep -q "^${d}/"; then
+                matched_docker+="${d}"$'\n'
+              fi
+            done <<< "$all_docker"
+
+            matched_tf=""
+            while IFS= read -r d; do
+              [ -z "$d" ] && continue
+              if echo "$changed" | grep -q "^${d}/"; then
+                matched_tf+="${d}"$'\n'
+              fi
+            done <<< "$all_tf_raw"
+
+            python_dirs=$(printf '%s' "$matched_python" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            node_dirs=$(printf '%s' "$matched_node" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            docker_dirs=$(printf '%s' "$matched_docker" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            terraform_dirs=$(printf '%s' "$matched_tf" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+
+            run_k8s=false
+            if echo "$changed" | grep -qE '\.(yaml|yml)$|kustomization\.yaml$'; then
+              run_k8s=true
+            fi
+
+            run_shell=false
+            if echo "$changed" | grep -qE '\.sh$|^\.github/workflows/'; then
+              run_shell=true
+            fi
+
+            run_python_lint=false
+            if echo "$changed" | grep -qE '\.(py|js)$'; then
+              run_python_lint=true
+            fi
+          fi
+
+          echo "python_dirs=$python_dirs" >> "$GITHUB_OUTPUT"
+          echo "node_dirs=$node_dirs" >> "$GITHUB_OUTPUT"
+          echo "docker_dirs=$docker_dirs" >> "$GITHUB_OUTPUT"
+          echo "terraform_dirs=$terraform_dirs" >> "$GITHUB_OUTPUT"
+          echo "run_k8s=$run_k8s" >> "$GITHUB_OUTPUT"
+          echo "run_shell=$run_shell" >> "$GITHUB_OUTPUT"
+          echo "run_python_lint=$run_python_lint" >> "$GITHUB_OUTPUT"
+
+  lint-static:
+    name: Static Lint (Python, JS, Shell, Actions)
+    needs: discover
+    if: needs.discover.outputs.run_python_lint == 'true' || needs.discover.outputs.run_shell == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Lint and compile-check all Python files
+        run: |
+          pip install ruff
+          ruff check --select E,F,W,S --ignore S101,S104,S603,S607 .
+          python3 -m compileall -q .
+
+      - name: Syntax-check all JavaScript files
+        run: |
+          find . -name '*.js' -not -path './.git/*' -not -path '*/node_modules/*' -print0 \
+            | xargs -0 -n1 node --check
+
+      - name: Run shellcheck and bash syntax check
+        run: |
+          sudo apt-get update && sudo apt-get install -y shellcheck
+          find . -name '*.sh' -not -path './.git/*' -not -path '*/node_modules/*' -print0 \
+            | xargs -0 shellcheck -S error
+          find . -name '*.sh' -not -path './.git/*' -not -path '*/node_modules/*' -print0 \
+            | xargs -0 -n1 bash -n
+
+      - name: Run actionlint on GitHub Actions workflows
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          "$(go env GOPATH)/bin/actionlint"
+
+  test-python:
+    name: Test Python (${{ matrix.dir }})
+    needs: discover
+    if: needs.discover.outputs.python_dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.discover.outputs.python_dirs) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Determine Python version from Dockerfile
+        id: pyver
+        run: |
+          ver="3.11"
+          if [ -f "${{ matrix.dir }}/Dockerfile" ]; then
+            detected=$(grep -m1 -oE '^FROM python:[0-9]+\.[0-9]+' "${{ matrix.dir }}/Dockerfile" | sed 's/^FROM python://' || true)
+            if [ -n "$detected" ]; then
+              ver="$detected"
+            fi
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python ${{ steps.pyver.outputs.version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.pyver.outputs.version }}
+
+      - name: Install Python test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f "${{ matrix.dir }}/requirements.txt" ]; then
+            if grep -qi '^mysqlclient' "${{ matrix.dir }}/requirements.txt"; then
+              sudo apt-get update && sudo apt-get install -y libmysqlclient-dev pkg-config
+            fi
+            pip install pytest -r "${{ matrix.dir }}/requirements.txt"
+          else
+            pip install pytest
+          fi
+
+      - name: Run pytest
+        run: |
+          cd "${{ matrix.dir }}"
+          pytest
+
+  test-node:
+    name: Test Node.js (${{ matrix.dir }})
+    needs: discover
+    if: needs.discover.outputs.node_dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.discover.outputs.node_dirs) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install dependencies and run tests
+        run: |
+          cd "${{ matrix.dir }}"
+          npm ci
+          npm test
+
+  build-docker:
+    name: Build & Scan Docker (${{ matrix.dir }})
+    needs: discover
+    if: needs.discover.outputs.docker_dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.discover.outputs.docker_dirs) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lint Dockerfile with hadolint
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: ${{ matrix.dir }}/Dockerfile
+          failure-threshold: error
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build image and run smoke check
+        id: build
+        run: |
+          slug=$(echo "${{ matrix.dir }}" | tr '/_' '-' | tr '[:upper:]' '[:lower:]')
+          tag="ci-test:${slug}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          docker build -t "$tag" "${{ matrix.dir }}"
+          if [ -f "${{ matrix.dir }}/requirements.txt" ]; then
+            docker run --rm --entrypoint python3 "$tag" -c "import sys; print(sys.version)"
+          elif [ -f "${{ matrix.dir }}/package.json" ]; then
+            docker run --rm --entrypoint node "$tag" -e "console.log(process.version)"
+          else
+            docker run --rm --entrypoint sh "$tag" -c "test -x /vault"
+          fi
+
+      - name: Scan built image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: ${{ steps.build.outputs.tag }}
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          format: 'table'
+          exit-code: '1'
+
+  validate-terraform:
+    name: Validate Terraform (${{ matrix.dir }})
+    needs: discover
+    if: needs.discover.outputs.terraform_dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.discover.outputs.terraform_dirs) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+
+      - name: Run terraform fmt, init, and validate
+        run: |
+          cd "${{ matrix.dir }}"
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
+  validate-k8s:
+    name: Validate K8s Manifests & Kustomize
+    needs: discover
+    if: needs.discover.outputs.run_k8s == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Validate YAML syntax across all YAML files
+        run: |
+          pip install pyyaml
+          python3 - <<'EOF'
+          import os, sys, yaml
+          errors = []
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules')]
+              for fn in files:
+                  if fn.endswith(('.yaml', '.yml')):
+                      p = os.path.join(root, fn)
+                      try:
+                          with open(p) as f:
+                              list(yaml.safe_load_all(f))
+                      except Exception as e:
+                          errors.append(f"{p}: {e}")
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("All YAML files parsed cleanly.")
+          EOF
+
+      - name: Block removed Kubernetes API versions
+        run: |
+          if grep -rnE 'apiVersion:\s*["'\'']?(extensions/v1beta1|apps/v1beta[12]|networking\.k8s\.io/v1beta1|rbac\.authorization\.k8s\.io/v1beta1|scheduling\.k8s\.io/v1beta1|policy/v1beta1)' \
+            . --include='*.yaml' --include='*.yml' --exclude-dir=.git --exclude-dir=node_modules; then
+            echo "ERROR: Removed Kubernetes API versions detected."
+            exit 1
+          fi
+
+      - name: Validate manifests with kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz -C /usr/local/bin kubeconform
+          find . \( -name '*.yaml' -o -name '*.yml' \) \
+            -not -path './.git/*' \
+            -not -path './.github/*' \
+            -not -path '*/node_modules/*' \
+            -not -name 'kustomization.yaml' \
+            -print0 | xargs -0 kubeconform -strict -ignore-missing-schemas -summary
+
+      - name: Validate Kustomize builds
+        run: |
+          curl -sSL "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/kustomize
+          for dir in workload/ippr-vpa workload/rbac/groups krm/k8s/overlays/dev krm/k8s/overlays/prod; do
+            if [ -f "$dir/kustomization.yaml" ]; then
+              echo "=== kustomize build: $dir ==="
+              kustomize build "$dir" > /dev/null
+            fi
+          done

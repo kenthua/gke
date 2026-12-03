@@ -1,25 +1,27 @@
 #!/bin/bash
+set -euo pipefail
 
-DEPLOY_TYPE=$(echo "$1" | tr '[:upper:]' '[:lower:]')
+DEPLOY_TYPE=$(echo "${1:-}" | tr '[:upper:]' '[:lower:]')
 
 if [ "$DEPLOY_TYPE" != "tpu" ] && [ "$DEPLOY_TYPE" != "gpu" ]; then
   DEPLOY_TYPE="gpu"
 fi
 
 echo "### Set env"
-export PROJECT_ID=$(gcloud config get-value project)
-export CLUSTER_NAME=vllm-inference
-export REGION=$(gcloud compute project-info describe \
---format="value(commonInstanceMetadata.items[google-compute-default-region])")
+PROJECT_ID="$(gcloud config get-value project)"
+CLUSTER_NAME=vllm-inference
+REGION="$(gcloud compute project-info describe \
+--format="value(commonInstanceMetadata.items[google-compute-default-region])")"
+export PROJECT_ID CLUSTER_NAME REGION
 
 echo "### Get cluster"
-gcloud container clusters get-credentials $CLUSTER_NAME \
---region $REGION \
---project $PROJECT_ID
+gcloud container clusters get-credentials "$CLUSTER_NAME" \
+--region "$REGION" \
+--project "$PROJECT_ID"
 
 echo "### Create HF secret"
 kubectl create secret generic hf-secret \
-      --from-literal=hf_api_token=$HF_TOKEN \
+      --from-literal=hf_api_token="${HF_TOKEN:?HF_TOKEN must be set}" \
       --dry-run=client -o yaml | kubectl apply -f -
 
 echo "### Deploy gemma 3 1b"

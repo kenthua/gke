@@ -1,10 +1,13 @@
-FROM python:3-alpine
+FROM python:3.11-alpine
 
-ADD app.py \
-    requirements.txt /
+WORKDIR /app
 
-RUN pip install -r requirements.txt
+COPY app.py requirements.txt ./
 
-USER nobody
+RUN pip install --no-cache-dir -r requirements.txt \
+    && adduser -D appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
 
 CMD ["python", "./app.py"]

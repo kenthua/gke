@@ -1,15 +1,16 @@
-FROM python:3-alpine
+FROM python:3.11-alpine
 
-RUN apk add --update mariadb-dev libc-dev gcc pkgconfig
+RUN apk add --no-cache mariadb-dev libc-dev gcc pkgconfig
 
-RUN mkdir -p /usr/src/app
 WORKDIR /usr/src/app
 COPY . /usr/src/app
 
-RUN pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && adduser -D appuser \
+    && chown -R appuser:appuser /usr/src/app
+
+USER appuser
 
 EXPOSE 5000
 
-USER nobody
-
-CMD [ "python","application.py"]
+CMD ["python", "application.py"]

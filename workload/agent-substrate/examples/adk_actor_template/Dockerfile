@@ -8,8 +8,9 @@ RUN pip install --no-cache-dir -r /actor/requirements.txt
 COPY app/ /actor/app/
 COPY server.py /actor/server.py
 
-EXPOSE 8080
+RUN useradd --create-home appuser && chown -R appuser:appuser /actor
+USER appuser
 
-USER nobody
+EXPOSE 8080
 
 CMD ["python3", "/actor/server.py"]
