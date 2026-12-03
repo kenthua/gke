@@ -18,8 +18,10 @@ FROM python:3.15-alpine
 ENV PORT=8080
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN apk upgrade --no-cache \
+    && pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
 COPY . .
 RUN adduser -D appuser && chown -R appuser:appuser /app
 USER appuser
-CMD exec gunicorn --bind :$PORT --workers 1 --threads 8 app:app
+CMD ["sh", "-c", "exec gunicorn --bind :$PORT --workers 1 --threads 8 app:app"]

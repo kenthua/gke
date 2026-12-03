@@ -12,10 +12,11 @@ with `SNAPSHOT_FIDELITY_MEMORY`:
 
 import os
 import subprocess
+import tempfile
 from google.adk.agents import Agent
 from google.adk.code_executors import UnsafeLocalCodeExecutor
 
-WORKSPACE_DIR = "/tmp/workspace"
+WORKSPACE_DIR = os.environ.get("WORKSPACE_DIR", os.path.join(tempfile.gettempdir(), "workspace"))
 os.makedirs(WORKSPACE_DIR, exist_ok=True)
 
 
@@ -28,9 +29,9 @@ def run_bash(command: str) -> dict:
     Returns:
         dict containing returncode, stdout, and stderr.
     """
-    proc = subprocess.run(
+    proc = subprocess.run(  # noqa: S602
         command,
-        shell=True,  # noqa: S602
+        shell=True,
         cwd=WORKSPACE_DIR,
         capture_output=True,
         text=True,

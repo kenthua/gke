@@ -7,12 +7,12 @@ import pytest
 mock_mysqldb = MagicMock()
 sys.modules['MySQLdb'] = mock_mysqldb
 
-import application
+import application  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def setup_env():
     os.environ['MYSQL_USERNAME'] = 'testuser'
-    os.environ['MYSQL_PASSWORD'] = 'testpass'
+    os.environ['MYSQL_PASSWORD'] = 'testpass'  # noqa: S105
     os.environ['MYSQL_DB_NAME'] = 'testdb'
     os.environ['MYSQL_HOSTNAME'] = '127.0.0.1'
     os.environ['MYSQL_HOST_PORT'] = '3306'
@@ -37,7 +37,7 @@ def test_serve_route(client):
     # Verify MySQL interactions
     mock_mysqldb.connect.assert_called_with(
         user='testuser',
-        passwd='testpass',
+        passwd='testpass',  # noqa: S106
         db='testdb',
         host='127.0.0.1',
         port=3306

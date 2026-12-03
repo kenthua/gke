@@ -49,7 +49,7 @@ class AgentSandboxManager:
     def execute_in_sandbox(self, session_id: str, action: str, params: Dict[str, Any]) -> str:
         """Simulates an AI tool call executing inside the MicroVM actor sandbox."""
         sandbox = self.get_or_create_session(session_id)
-        
+
         logger.info(f"Session '{session_id}': Executing action '{action}' inside MicroVM...")
         # Query actor endpoint
         response = sandbox.get("/")

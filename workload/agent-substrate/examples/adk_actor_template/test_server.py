@@ -97,14 +97,14 @@ class TestAdkActorServer(unittest.TestCase):
         self.assertEqual(resp, {"status": "ready", "agent": "actor_resident_adk_agent"})
 
     def test_set_access_token_updates_state(self):
-        payload = self.server.TokenPayload(access_token="ya29.test-token", expires_in=120)
+        payload = self.server.TokenPayload(access_token="ya29.test-token", expires_in=120)  # noqa: S106
         resp = self.server.set_access_token(payload)
         self.assertEqual(resp, {"status": "configured"})
         self.assertEqual(self.server._TOKEN_STATE["access_token"], "ya29.test-token")
         self.assertEqual(self.server._TOKEN_STATE["expires_in"], 120)
 
     def test_metadata_bridge_endpoints(self):
-        self.server._TOKEN_STATE["access_token"] = "ya29.bridge-token"
+        self.server._TOKEN_STATE["access_token"] = "ya29.bridge-token"  # noqa: S105
         self.server._TOKEN_STATE["expires_in"] = 60
 
         token_res = _FakeHandler(

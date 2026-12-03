@@ -93,7 +93,7 @@ class VLLMDeployment:
         """
         # request_dict = await request.json()
         # The Inference Gateway requires conformance with OpenAI spec, which requires model, so we take it and pop it. As Ray uses the header to determine the model.
-        model = request_dict.pop("model", False)
+        request_dict.pop("model", False)
         prompt = request_dict.pop("prompt")
         stream = request_dict.pop("stream", False)
         sampling_params = SamplingParams(**request_dict)
@@ -130,7 +130,7 @@ class MultiModelDeployment:
         if model_id in self.models:
             response = await self.models[model_id].remote(model_request)
         elif not model_id:
-            model_id = random.choice(list(self.models.keys()))
+            model_id = random.choice(list(self.models.keys()))  # noqa: S311
             response = await self.models[model_id].remote(model_request)
         else:
             return Response(

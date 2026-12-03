@@ -22,7 +22,7 @@ import json
 import logging
 import os
 import sys
-from typing import Any, Dict, Optional
+from typing import Dict, Optional
 from google.adk.tools import ToolContext
 from google.adk.agents.callback_context import CallbackContext
 from google.genai import types as genai_types
