@@ -72,9 +72,11 @@ jobs:
             fi
           fi
 
-          echo "run_pip_audit=$run_pip_audit" >> "$GITHUB_OUTPUT"
-          echo "run_npm_audit=$run_npm_audit" >> "$GITHUB_OUTPUT"
-          echo "run_trivy=$run_trivy" >> "$GITHUB_OUTPUT"
+          {
+            echo "run_pip_audit=$run_pip_audit"
+            echo "run_npm_audit=$run_npm_audit"
+            echo "run_trivy=$run_trivy"
+          } >> "$GITHUB_OUTPUT"
 
   security-audits:
     name: Dependency Audits, Secret Guard & Trivy Scan

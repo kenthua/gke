@@ -6,8 +6,8 @@ RUN apk upgrade --no-cache \
 WORKDIR /usr/src/app
 COPY . /usr/src/app
 
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel \
-    && pip install --no-cache-dir -r requirements.txt \
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y pip setuptools wheel \
     && adduser -D appuser \
     && chown -R appuser:appuser /usr/src/app
 

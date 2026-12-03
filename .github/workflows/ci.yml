@@ -128,13 +128,15 @@ jobs:
             fi
           fi
 
-          echo "python_dirs=$python_dirs" >> "$GITHUB_OUTPUT"
-          echo "node_dirs=$node_dirs" >> "$GITHUB_OUTPUT"
-          echo "docker_dirs=$docker_dirs" >> "$GITHUB_OUTPUT"
-          echo "terraform_dirs=$terraform_dirs" >> "$GITHUB_OUTPUT"
-          echo "run_k8s=$run_k8s" >> "$GITHUB_OUTPUT"
-          echo "run_shell=$run_shell" >> "$GITHUB_OUTPUT"
-          echo "run_python_lint=$run_python_lint" >> "$GITHUB_OUTPUT"
+          {
+            echo "python_dirs=$python_dirs"
+            echo "node_dirs=$node_dirs"
+            echo "docker_dirs=$docker_dirs"
+            echo "terraform_dirs=$terraform_dirs"
+            echo "run_k8s=$run_k8s"
+            echo "run_shell=$run_shell"
+            echo "run_python_lint=$run_python_lint"
+          } >> "$GITHUB_OUTPUT"
 
   lint-static:
     name: Static Lint (Python, JS, Shell, Actions)

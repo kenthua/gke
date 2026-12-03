@@ -1,8 +1,8 @@
 FROM python:3.11-slim AS build-env
 WORKDIR /app
 COPY . /app
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel \
-    && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y pip setuptools wheel
 
 FROM gcr.io/distroless/python3:nonroot
 COPY --from=build-env /app /app
