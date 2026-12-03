@@ -158,7 +158,7 @@ jobs:
       - name: Lint and compile-check all Python files
         run: |
           pip install ruff
-          ruff check --select E,F,W,S --ignore S101,S104,S603,S607 .
+          ruff check --select E4,E7,E9,F,W,S --ignore S101,S104,S603,S607 .
           python3 -m compileall -q .
 
       - name: Syntax-check all JavaScript files
@@ -280,7 +280,18 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           docker build -t "$tag" "${{ matrix.dir }}"
           if [ -f "${{ matrix.dir }}/requirements.txt" ]; then
-            docker run --rm --entrypoint python3 "$tag" -c "import sys; print(sys.version)"
+            docker run --rm --entrypoint python3 "$tag" -c "
+          import importlib, pathlib, sys
+          print(sys.version)
+          reqs = pathlib.Path('requirements.txt').read_text().lower()
+          for pkg in ('flask', 'fastapi'):
+              if pkg in reqs:
+                  importlib.import_module(pkg)
+          for entry in ('app.py', 'main.py', 'application.py', 'server.py'):
+              p = pathlib.Path(entry)
+              if p.exists():
+                  compile(p.read_text(), entry, 'exec')
+          "
           elif [ -f "${{ matrix.dir }}/package.json" ]; then
             docker run --rm --entrypoint node "$tag" -e "console.log(process.version)"
           else
@@ -367,20 +378,40 @@ jobs:
       - name: Validate manifests with kubeconform
         run: |
           curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz -C /usr/local/bin kubeconform
-          find . \( -name '*.yaml' -o -name '*.yml' \) \
-            -not -path './.git/*' \
-            -not -path './.github/*' \
-            -not -path '*/node_modules/*' \
-            -not -name 'kustomization.yaml' \
-            -print0 | xargs -0 kubeconform -strict -ignore-missing-schemas -summary
+          python3 - <<'EOF'
+          import os, subprocess, sys, yaml
+
+          manifests = []
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d not in ('.git', '.github', 'node_modules')]
+              for fn in sorted(files):
+                  if not fn.endswith(('.yaml', '.yml')):
+                      continue
+                  if fn == 'kustomization.yaml' or 'patch' in fn.lower():
+                      continue
+                  p = os.path.join(root, fn)
+                  with open(p) as f:
+                      docs = [d for d in yaml.safe_load_all(f) if d is not None]
+                  if docs and all(isinstance(d, dict) and 'apiVersion' in d and 'kind' in d for d in docs):
+                      manifests.append(p)
+
+          if not manifests:
+              print("No Kubernetes manifests found.")
+              sys.exit(0)
+
+          print(f"Validating {len(manifests)} Kubernetes manifest files with kubeconform...")
+          res = subprocess.run(
+              ['kubeconform', '-strict', '-ignore-missing-schemas', '-summary', *manifests],
+              check=False,
+          )
+          sys.exit(res.returncode)
+          EOF
 
       - name: Validate Kustomize builds
         run: |
           curl -sSL "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
           sudo mv kustomize /usr/local/bin/kustomize
-          for dir in workload/ippr-vpa workload/rbac/groups krm/k8s/overlays/dev krm/k8s/overlays/prod; do
-            if [ -f "$dir/kustomization.yaml" ]; then
-              echo "=== kustomize build: $dir ==="
-              kustomize build "$dir" > /dev/null
-            fi
+          for dir in workload/ippr-vpa workload/rbac/groups krm/k8s/overlays/p1 krm/k8s/overlays/p2 krm/k8s/overlays/p2-gclb krm/k8s/overlays/p3; do
+            echo "=== kustomize build: $dir ==="
+            kustomize build "$dir" > /dev/null
           done

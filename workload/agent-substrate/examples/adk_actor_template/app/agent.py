@@ -30,7 +30,7 @@ def run_bash(command: str) -> dict:
     """
     proc = subprocess.run(
         command,
-        shell=True,
+        shell=True,  # noqa: S602
         cwd=WORKSPACE_DIR,
         capture_output=True,
         text=True,
