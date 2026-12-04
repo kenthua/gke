@@ -1,0 +1,3 @@
+misconfigurations:
+  - id: DS-0026
+    statement: "Kubernetes liveness/readiness probes handle health checks; distroless images lack shell/curl."
