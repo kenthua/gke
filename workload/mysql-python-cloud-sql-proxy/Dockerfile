@@ -1,4 +1,4 @@
-FROM python:3.11-alpine
+FROM python:3.15-alpine
 
 RUN apk upgrade --no-cache \
     && apk add --no-cache mariadb-dev libc-dev gcc pkgconfig
