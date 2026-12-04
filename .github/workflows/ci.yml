@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [ main ]
   schedule:
-    - cron: '0 6 * * *'
+    - cron: '0 6 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -61,7 +61,7 @@ jobs:
               changed=$(git diff --name-only "${{ github.event.before }}...${{ github.sha }}" || true)
             fi
 
-            if [ -z "${changed:-}" ] || echo "$changed" | grep -qE '^\.github/workflows/(ci|security-scan)\.yml$'; then
+            if [ -z "${changed:-}" ]; then
               run_all=true
             fi
           fi
