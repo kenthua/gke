@@ -105,7 +105,7 @@ jobs:
               if echo "$changed" | grep -q "^${d}/"; then
                 matched_tf+="${d}"$'\n'
               fi
-            done <<< "$all_tf_raw"
+            done <<< "$all_tf_active"
 
             python_dirs=$(printf '%s' "$matched_python" | jq -R -s -c 'split("\n") | map(select(length > 0))')
             node_dirs=$(printf '%s' "$matched_node" | jq -R -s -c 'split("\n") | map(select(length > 0))')
