@@ -181,6 +181,7 @@ jobs:
           severity: 'CRITICAL,HIGH'
           format: 'table'
           exit-code: '1'
+          trivyignores: '.trivyignore.yaml'
 
       - name: Run Trivy SARIF scanner (vuln, misconfig, secret — non-blocking)
         if: always() && needs.discover.outputs.run_trivy == 'true'
@@ -191,6 +192,7 @@ jobs:
           severity: 'CRITICAL,HIGH,MEDIUM'
           format: 'sarif'
           output: 'trivy-results.sarif'
+          trivyignores: '.trivyignore.yaml'
 
       - name: Upload Trivy scan results to GitHub Security tab
         if: always() && needs.discover.outputs.run_trivy == 'true'
