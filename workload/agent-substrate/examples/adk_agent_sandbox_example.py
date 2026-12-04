@@ -17,23 +17,23 @@ import asyncio
 import logging
 import os
 import sys
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 # Ensure the example directory is in sys.path to import ActorSandbox (which loads root .env)
 current_dir = os.path.dirname(os.path.abspath(__file__))
 if current_dir not in sys.path:
     sys.path.insert(0, current_dir)
 
-from agent_sandbox_client import ActorSandbox
+from agent_sandbox_client import ActorSandbox  # noqa: E402
 
 # Automatically configure Vertex AI authentication for Gemini models if not explicitly set
 os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "true")
 os.environ.setdefault("GOOGLE_CLOUD_PROJECT", os.environ.get("PROJECT_ID", "YOUR_PROJECT_ID"))
 os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "global")
-from google.adk.agents import Agent
-from google.adk.runners import InMemoryRunner
-from google.adk.tools import ToolContext
-from google.genai import types
+from google.adk.agents import Agent  # noqa: E402
+from google.adk.runners import InMemoryRunner  # noqa: E402
+from google.adk.tools import ToolContext  # noqa: E402
+from google.genai import types  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("adk_sandbox_example")

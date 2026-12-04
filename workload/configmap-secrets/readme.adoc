@@ -4,7 +4,9 @@ A quick setup using config maps and secrets, mounted and configured as environme
 
 [source,bash]
 ----
-kubectl apply -f k8s/secret.yaml
+kubectl create secret generic mysecret --from-literal=username=admin --from-literal=password='<password>'
+# Or replace placeholders in k8s/secret.yaml before applying:
+# kubectl apply -f k8s/secret.yaml
 kubectl apply -f k8s/test-cm.yaml
 kubectl create cm prop --from-file props/
 kubectl apply -f k8s/app.yaml

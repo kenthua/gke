@@ -36,7 +36,7 @@ def set_response_headers(response):
 
 @app.route('/api/secure.json')
 def secret_message():
-    if 'Authorization' in request.headers:        
+    if 'Authorization' in request.headers:
         id_token = request.headers['Authorization'].split(' ').pop()
         logging.warning(id_token)
         claims = google.oauth2.id_token.verify_firebase_token(

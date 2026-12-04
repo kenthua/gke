@@ -1,6 +1,5 @@
-# Ignore intentional sample/test TLS private keys used in gclb/nginx examples
-secrets:
-  - id: private-key
-    paths:
-      - gclb/nginx/ssl/gcp-tls.key
-      - gclb/nginx/ssl/nginx.key
+misconfigurations:
+  - id: AVD-DS-0026
+    statement: "Kubernetes liveness/readiness probes handle health checks; distroless images lack shell/curl."
+  - id: DS-0026
+    statement: "Kubernetes liveness/readiness probes handle health checks; distroless images lack shell/curl."

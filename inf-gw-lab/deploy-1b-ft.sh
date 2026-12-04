@@ -1,17 +1,18 @@
 #!/bin/bash
+set -euo pipefail
 
 # Default values
 DEPLOY_TYPE="gpu"
 FT_MODEL_PATH=""
 
 # 1. Check if the first argument is a deployment type
-LOWER_ARG_1=$(echo "$1" | tr '[:upper:]' '[:lower:]')
+LOWER_ARG_1=$(echo "${1:-}" | tr '[:upper:]' '[:lower:]')
 if [ "$LOWER_ARG_1" = "tpu" ] || [ "$LOWER_ARG_1" = "gpu" ]; then
   DEPLOY_TYPE="$LOWER_ARG_1"
   # If $1 is DEPLOY_TYPE, $2 MUST be FT_MODEL_PATH
-  FT_MODEL_PATH="$2"
+  FT_MODEL_PATH="${2:-}"
 # 2. Otherwise, the first argument is assumed to be FT_MODEL_PATH
-elif [ -n "$1" ]; then
+elif [ -n "${1:-}" ]; then
   FT_MODEL_PATH="$1"
   # DEPLOY_TYPE remains the default "gpu"
 fi
@@ -25,17 +26,17 @@ if [ -z "$FT_MODEL_PATH" ]; then
 fi
 
 echo "### Set env"
-export PROJECT_ID=$(gcloud config get-value project)
-export CLUSTER_NAME=vllm-inference
-export REGION=$(gcloud compute project-info describe \
-  --format="value(commonInstanceMetadata.items[google-compute-default-region])")
-export FT_MODEL_PATH=$1
-export BUCKET=$PROJECT_ID
+PROJECT_ID="$(gcloud config get-value project)"
+CLUSTER_NAME=vllm-inference
+REGION="$(gcloud compute project-info describe \
+  --format="value(commonInstanceMetadata.items[google-compute-default-region])")"
+BUCKET="$PROJECT_ID"
+export PROJECT_ID CLUSTER_NAME REGION FT_MODEL_PATH BUCKET
 
 echo "### Get cluster"
-gcloud container clusters get-credentials $CLUSTER_NAME \
---region $REGION \
---project $PROJECT_ID
+gcloud container clusters get-credentials "$CLUSTER_NAME" \
+--region "$REGION" \
+--project "$PROJECT_ID"
 
 if [ "$DEPLOY_TYPE" = "tpu" ]; then
   echo "### Deploy TPU Compute Class for v5e->v6e"

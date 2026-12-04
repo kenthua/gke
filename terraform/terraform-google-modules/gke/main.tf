@@ -1,3 +1,22 @@
+terraform {
+  required_version = ">= 1.3"
+
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = ">= 7.39.0, < 9"
+    }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = ">= 2.10, < 4"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = ">= 2.1"
+    }
+  }
+}
+
 locals {
   host_project_id         = "kenthua-altostrat-host"
   service_project_id      = "kenthua-altostrat-service"
@@ -10,22 +29,19 @@ locals {
 
 module "gke" {
   source                     = "github.com/terraform-google-modules/terraform-google-kubernetes-engine?ref=v47.0.0"
-  project_id                 = "${local.service_project_id}"
+  project_id                 = local.service_project_id
   name                       = "tf-cluster"
-  region                     = "${local.region}"
+  region                     = local.region
   regional                   = true
   zones                      = ["us-west1-a", "us-west1-b", "us-west1-c"]
-  network                    = "${local.network_name}"
-  network_project_id         = "${local.host_project_id}"
-  subnetwork                 = "${local.subnet_name}"
-  ip_range_pods              = "${local.pod_cidr_range_name}"
-  ip_range_services          = "${local.service_cidr_range_name}"
+  network                    = local.network_name
+  network_project_id         = local.host_project_id
+  subnetwork                 = local.subnet_name
+  ip_range_pods              = local.pod_cidr_range_name
+  ip_range_services          = local.service_cidr_range_name
   http_load_balancing        = false
   horizontal_pod_autoscaling = true
-  kubernetes_dashboard       = false
   network_policy             = true
-
-  kubernetes_version         = "1.10"
 
   # private                                        = true
   # private_cluster_config_enable_private_endpoint = false
@@ -38,19 +54,18 @@ module "gke" {
   #   }]
   # }]
 
-
   node_pools = [
     {
-      name            = "default-node-pool"
-      machine_type    = "n1-standard-2"
-      min_count       = 1
-      max_count       = 100
-      disk_size_gb    = 30
-      disk_type       = "pd-standard"
-      image_type      = "COS"
-      auto_repair     = true
-      auto_upgrade    = true
-      preemptible     = true
+      name         = "default-node-pool"
+      machine_type = "n1-standard-2"
+      min_count    = 1
+      max_count    = 100
+      disk_size_gb = 30
+      disk_type    = "pd-standard"
+      image_type   = "COS_CONTAINERD"
+      auto_repair  = true
+      auto_upgrade = true
+      preemptible  = true
     },
   ]
 

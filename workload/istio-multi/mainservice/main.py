@@ -27,7 +27,7 @@ app = Flask(__name__)
 def hello():
     """Return a friendly HTTP greeting."""
     strMain = 'Hello World - main!'
-    with urllib.request.urlopen(os.environ['SERVICE1_URL']) as response:
+    with urllib.request.urlopen(os.environ['SERVICE1_URL']) as response:  # noqa: S310
         html = response.read().decode('utf-8')
     strComplete = strMain + '<br><br>' + 'service1:<br>' + html
     strComplete += '<br><br>' + 'main environment variables<br>' + str(os.environ)
@@ -45,5 +45,5 @@ def server_error(e):
 if __name__ == '__main__':
     # This is used when running locally. Gunicorn is used to run the
     # application on Google App Engine. See entrypoint in app.yaml.
-    app.run(host='0.0.0.0', port=8080, debug=True)
+    app.run(host='0.0.0.0', port=8080, debug=os.getenv("FLASK_DEBUG", "false").lower() == "true")
 # [END app]

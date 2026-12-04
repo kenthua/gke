@@ -122,7 +122,7 @@ class ActorSandbox:
         deadline = time.time() + 5.0
         while time.time() < deadline:
             try:
-                with urllib.request.urlopen(base_url, timeout=0.5):
+                with urllib.request.urlopen(base_url, timeout=0.5):  # noqa: S310
                     return
             except urllib.error.HTTPError:
                 # Any HTTP status code (e.g. 404 on FastAPI /) confirms the tunnel is live
@@ -135,7 +135,7 @@ class ActorSandbox:
         """Sends an HTTP GET request to the actor sandbox."""
         url = f"http://127.0.0.1:{self.local_port}{path}"
         req = urllib.request.Request(url, method="GET")
-        with urllib.request.urlopen(req, timeout=10) as response:
+        with urllib.request.urlopen(req, timeout=10) as response:  # noqa: S310
             return {
                 "status_code": response.status,
                 "text": response.read().decode("utf-8"),
@@ -147,7 +147,7 @@ class ActorSandbox:
         url = f"http://127.0.0.1:{self.local_port}{path}"
         headers = {"Content-Type": "application/json"} if json_data else {}
         req = urllib.request.Request(url, data=json_data, headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=timeout) as response:
+        with urllib.request.urlopen(req, timeout=timeout) as response:  # noqa: S310
             return {
                 "status_code": response.status,
                 "text": response.read().decode("utf-8"),

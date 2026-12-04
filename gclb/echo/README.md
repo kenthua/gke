@@ -1,8 +1,10 @@
 ### GKE with HTTPS Ingress, secret managed certificate for L7 LB
 The app echo contains the certificate in the container image
 
-```
-kubectl apply -f gcp-secret-tls.yaml
+```bash
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout tls.key -out tls.crt -subj "/CN=example.com"
+kubectl create secret tls gcp-tls --cert=tls.crt --key=tls.key
 kubectl apply -f app.yaml
 ```
 

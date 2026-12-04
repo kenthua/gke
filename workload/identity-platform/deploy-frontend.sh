@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Copyright 2019 Google LLC
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -12,9 +13,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+set -euo pipefail
+
 NAMESPACE=standalone
 IMAGE=frontend
+GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:?GOOGLE_CLOUD_PROJECT must be set}"
 
-gcloud builds submit -t gcr.io/$GOOGLE_CLOUD_PROJECT/$NAMESPACE/$IMAGE src/$IMAGE
-kubectl delete deployment $IMAGE -n $NAMESPACE
-kubectl apply -f k8s/$IMAGE.yaml -n $NAMESPACE
+gcloud builds submit -t "gcr.io/$GOOGLE_CLOUD_PROJECT/$NAMESPACE/$IMAGE" "src/$IMAGE"
+kubectl delete deployment "$IMAGE" -n "$NAMESPACE"
+kubectl apply -f "k8s/$IMAGE.yaml" -n "$NAMESPACE"

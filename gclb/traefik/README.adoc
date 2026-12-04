@@ -42,7 +42,10 @@ kubectl apply -f httpbin.yaml
 === Deploy an https ingress
 [source,bash]
 ----
-kubectl apply -f httpbin-tls.yaml
+# Generate a local self-signed certificate and create the TLS secret (do not commit private keys)
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+    -keyout tls.key -out tls.crt -subj "/CN=httpbin.services.example.com"
+kubectl create secret tls httpbin-tls --cert=tls.crt --key=tls.key
 kubectl apply -f httpbin-ingress-tls.yaml
 ----
 

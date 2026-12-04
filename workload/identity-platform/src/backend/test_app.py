@@ -40,7 +40,9 @@ def test_cors_headers(client):
     assert res.headers.get('Access-Control-Allow-Origin') is not None
 
 def test_gunicorn_config():
-    import sys, shutil, os
+    import sys
+    import shutil
+    import os
     gunicorn_bin = shutil.which('gunicorn') or os.path.join(os.path.dirname(sys.executable), 'gunicorn')
     result = subprocess.run(
         [gunicorn_bin, '--check-config', 'app:app'],

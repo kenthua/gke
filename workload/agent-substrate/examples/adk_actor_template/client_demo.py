@@ -30,7 +30,7 @@ examples_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if examples_dir not in sys.path:
     sys.path.insert(0, examples_dir)
 
-from agent_sandbox_client import ActorSandbox
+from agent_sandbox_client import ActorSandbox  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("adk_actor_client")

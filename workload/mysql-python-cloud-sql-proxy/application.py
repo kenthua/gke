@@ -3,7 +3,7 @@ import flask
 import MySQLdb
 
 application = flask.Flask(__name__)
-application.debug = True
+application.debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
 
 @application.route('/')
 def serve():

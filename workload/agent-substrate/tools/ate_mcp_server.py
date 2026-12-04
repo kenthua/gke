@@ -4,7 +4,6 @@ Agent Substrate (ate) MCP Server
 Exposes GKE Agent Substrate sandbox execution and lifecycle controls as MCP tools.
 """
 
-import json
 import os
 import socket
 import subprocess

@@ -1,4 +1,6 @@
-= Pod Security Policy 
+= Pod Security Policy (Deprecated / Removed in K8s 1.25)
+
+WARNING: `PodSecurityPolicy` (`extensions/v1beta1`, `policy/v1beta1`) was deprecated in Kubernetes 1.21 and **removed in Kubernetes 1.25**. For modern clusters, use **Pod Security Admission (PSA)** via namespace labels (e.g. `pod-security.kubernetes.io/enforce: restricted` in `namespace.yaml`). The legacy PSP manifest has been archived as `psp.yaml.legacy` for historical reference.
 
 PSP restricts the ability for a pod to be created based on policies set.  For instance a pod should not request the `securityContext` `privileged: true`.  If it does it cannot be created.  If it were a deployment, the deployment would be created, but no pods requesting privileged would be scheduled.
 

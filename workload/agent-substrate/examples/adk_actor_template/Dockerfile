@@ -3,13 +3,18 @@ FROM python:3.15-slim
 WORKDIR /actor
 
 COPY requirements.txt /actor/requirements.txt
-RUN pip install --no-cache-dir -r /actor/requirements.txt
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir -r /actor/requirements.txt \
+    && pip uninstall -y pip setuptools wheel
 
 COPY app/ /actor/app/
 COPY server.py /actor/server.py
 
-EXPOSE 8080
+RUN useradd --create-home appuser && chown -R appuser:appuser /actor
+USER appuser
 
-USER nobody
+EXPOSE 8080
 
 CMD ["python3", "/actor/server.py"]

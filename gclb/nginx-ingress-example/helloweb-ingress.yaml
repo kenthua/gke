@@ -1,4 +1,4 @@
-apiVersion: extensions/v1beta1
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: helloweb-ingress
@@ -11,6 +11,9 @@ spec:
   - http:
       paths:
       - path: /helloweb
+        pathType: Prefix
         backend:
-          serviceName: helloweb-backend
-          servicePort: 8080
+          service:
+            name: helloweb-backend
+            port:
+              number: 8080
