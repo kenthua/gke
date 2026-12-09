@@ -1,4 +1,4 @@
-FROM python:3.11-slim AS build-env
+FROM python:3.13-slim AS build-env
 WORKDIR /app
 COPY . /app
 RUN pip install --no-cache-dir -r requirements.txt \
