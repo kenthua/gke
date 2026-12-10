@@ -1,4 +1,4 @@
-FROM alpine:3.21
+FROM alpine:3.25
 RUN apk upgrade --no-cache && adduser -D appuser
 COPY --from=hashicorp/vault:2.2 /bin/vault /vault
 COPY init.sh /init.sh
