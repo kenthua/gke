@@ -1,0 +1,102 @@
+name: Notify Scion
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+      - Security & Vulnerability Scan
+    types:
+      - completed
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  notify:
+    name: Notify Scion Webhook
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.conclusion == 'success' ||
+       github.event.workflow_run.conclusion == 'failure')
+    steps:
+      - name: Send Scion webhook notification
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCION_WEBHOOK_URL: ${{ secrets.SCION_WEBHOOK_URL }}
+          SCION_WEBHOOK_SECRET: ${{ secrets.SCION_WEBHOOK_SECRET }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SCION_WEBHOOK_URL}" ] || [ -z "${SCION_WEBHOOK_SECRET}" ]; then
+            echo "SCION_WEBHOOK_URL or SCION_WEBHOOK_SECRET is not set; skipping notification."
+            exit 0
+          fi
+
+          pr_json="$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --state open \
+            --json number,headRefOid,statusCheckRollup \
+            --jq "[.[] | select(.headRefOid == \"${HEAD_SHA}\")] | .[0] // empty")"
+
+          if [ -z "$pr_json" ]; then
+            echo "No open PR found for head SHA ${HEAD_SHA}; skipping."
+            exit 0
+          fi
+
+          PR_NUMBER="$(printf '%s' "$pr_json" | jq -r '.number')"
+
+          has_failure="$(printf '%s' "$pr_json" | jq -r '
+            [.statusCheckRollup[]? | select(
+              .conclusion == "FAILURE" or
+              .conclusion == "TIMED_OUT" or
+              .conclusion == "CANCELLED" or
+              .conclusion == "STARTUP_FAILURE" or
+              .conclusion == "ACTION_REQUIRED"
+            )] | length > 0')"
+
+          has_pending="$(printf '%s' "$pr_json" | jq -r '
+            [.statusCheckRollup[]? | select(
+              .status != null and .status != "COMPLETED"
+            )] | length > 0')"
+
+          if [ "$has_failure" = "true" ]; then
+            OVERALL="failure"
+          elif [ "$has_pending" = "true" ]; then
+            echo "PR #${PR_NUMBER} still has incomplete checks; waiting for remaining workflows."
+            exit 0
+          else
+            OVERALL="success"
+          fi
+
+          BODY="$(jq -nc \
+            --arg repo "$GITHUB_REPOSITORY" \
+            --argjson pr_number "$PR_NUMBER" \
+            --arg head_sha "$HEAD_SHA" \
+            --arg workflow "$WORKFLOW_NAME" \
+            --arg conclusion "$OVERALL" \
+            '{
+              repo: $repo,
+              pr_number: $pr_number,
+              head_sha: $head_sha,
+              workflow: $workflow,
+              conclusion: $conclusion
+            }')"
+
+          TS="$(date +%s)"
+          DELIVERY="$(uuidgen)"
+          SUBJECT="pr/${PR_NUMBER}"
+          SIG="$(printf 'v1\n%s\n%s\n%s\n%s\n%s' "$TS" "$DELIVERY" "" "$SUBJECT" "$BODY" | openssl dgst -sha256 -hmac "$SCION_WEBHOOK_SECRET" -r | awk '{print $1}')"
+
+          curl -fsS -X POST "$SCION_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Scion-Signature: t=${TS},v1=${SIG}" \
+            -H "X-Scion-Delivery: ${DELIVERY}" \
+            -H "X-Scion-Subject: ${SUBJECT}" \
+            --data-raw "$BODY"
+
+          echo "Sent Scion webhook notification for ${GITHUB_REPOSITORY}#${PR_NUMBER} (${OVERALL})."
